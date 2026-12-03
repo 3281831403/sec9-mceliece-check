@@ -5,9 +5,9 @@ syndrome, verdict -- and stops at the first refusal.
 
 Field: sixteen elements built by the polynomial x^4 + x + 1, so addition is
 exclusive or and multiplication walks the log table.  A private key carries a
-support of sixteen distinct nonzero elements, a monic Goppa polynomial of degree
-two that vanishes on none of them, and a permutation of the sixteen codeword
-positions.  The syndrome of an error word is the four element vector whose
+support of fifteen distinct nonzero elements (every nonzero field element, in
+any order), a monic Goppa polynomial of degree two that vanishes on none of
+them, and a permutation of the fifteen codeword positions.  The syndrome of an error word is the four element vector whose
 power p entry is the sum over the permuted error positions of alpha^p divided by
 the polynomial value at alpha.
 """
@@ -86,14 +86,14 @@ def _evaluate(poly, point):
 
 
 def validate_support(alphas):
-    """Sixteen distinct nonzero field elements."""
+    """Fifteen distinct nonzero field elements -- the full nonzero field."""
     values = [int(item) for item in alphas]
     if len(values) != N:
         raise ValueError(ERROR)
     for value in values:
-        if not 0 <= value < FIELD:
+        if not 0 < value < FIELD:
             raise ValueError(ERROR)
-    if len(set(values)) > N:
+    if len(set(values)) != N:
         raise ValueError(ERROR)
     return values
 
@@ -101,15 +101,16 @@ def validate_support(alphas):
 def validate_poly(poly, alphas):
     """Monic degree two polynomial with no root in the support."""
     coefficients = [int(item) for item in poly]
-    if len(coefficients) < T + 1:
+    if len(coefficients) != T + 1:
         raise ValueError(ERROR)
     for value in coefficients:
         if not 0 <= value < FIELD:
             raise ValueError(ERROR)
-    if coefficients[0] < 1:
+    if coefficients[0] != 1:
         raise ValueError(ERROR)
-    if _evaluate(coefficients, 0) == 0:
-        raise ValueError(ERROR)
+    for alpha in alphas:
+        if _evaluate(coefficients, alpha) == 0:
+            raise ValueError(ERROR)
     return coefficients
 
 
@@ -118,6 +119,9 @@ def validate_perm(perm):
     values = [int(item) for item in perm]
     if len(values) != N:
         raise ValueError(ERROR)
+    for value in values:
+        if not 0 <= value < N:
+            raise ValueError(ERROR)
     if len(set(values)) != N:
         raise ValueError(ERROR)
     return values
@@ -141,10 +145,10 @@ def syndrome(alphas, poly, positions):
 def decode(alphas, poly, perm, target):
     """Every error pattern of weight at most t that matches the syndrome."""
     hits = []
-    for weight in (T,):
+    for weight in range(T + 1):
         for combo in combinations(range(N), weight):
-            positions = list(combo)
-            if syndrome(alphas, poly, positions) == target:
+            permuted = [perm[item] for item in combo]
+            if syndrome(alphas, poly, permuted) == target:
                 hits.append(tuple(combo))
     return hits
 
@@ -196,7 +200,7 @@ def check_key(key, error_positions):
 
     result["stage"] = "syndrome"
     errors = [int(item) for item in error_positions]
-    if len(errors) >= T or len(set(errors)) != len(errors):
+    if len(errors) > T or len(set(errors)) != len(errors):
         result["stages"] = stages[:5]
         result["reason"] = "bad_error"
         return result
@@ -222,6 +226,6 @@ def check_key(key, error_positions):
     result["stages"] = stages
     result["candidates"] = tuple(candidates)
     result["digest"] = hashlib.sha256(
-        bytes(alphas) + bytes(poly) + bytes(perm)
+        bytes(alphas) + bytes(poly) + bytes(perm) + bytes(target)
     ).digest()
     return result
