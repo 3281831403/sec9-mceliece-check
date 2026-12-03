@@ -1,0 +1,41 @@
+"""Public interface for the sec9-mceliece-check exercise."""
+
+from .codec import (
+    ERROR,
+    FIELD,
+    K,
+    M,
+    N,
+    STAGES,
+    SYNDROME_LEN,
+    T,
+    check_key,
+    decode,
+    field_inv,
+    field_mul,
+    parameters,
+    syndrome,
+    validate_perm,
+    validate_poly,
+    validate_support,
+)
+
+__all__ = [
+    "ERROR",
+    "STAGES",
+    "M",
+    "N",
+    "T",
+    "K",
+    "FIELD",
+    "SYNDROME_LEN",
+    "parameters",
+    "field_mul",
+    "field_inv",
+    "validate_support",
+    "validate_poly",
+    "validate_perm",
+    "syndrome",
+    "decode",
+    "check_key",
+]
